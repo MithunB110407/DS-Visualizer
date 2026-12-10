@@ -1,0 +1,1043 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>DS Visualizer</title>
+<meta name="claude:search" content="Interactive visualizer for data structures. Push, pop, insert, delete and search with animated stacks, queues, linked lists, trees, AVL rotations, a sparse matrix and Tower of Hanoi. Dark learning tool, similar to VisuAlgo.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+:root{--bg:#0b1020;--p:#121a2e;--p2:#182238;--ln:#26324d;--tx:#e7ecf5;--mu:#9aa8c0;--ac:#4f8cff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,Segoe UI,Roboto,sans-serif}
+
+/* Layout */
+.app{display:flex;min-height:100vh}
+.side{width:240px;background:var(--p);border-right:1px solid var(--ln);padding:16px 12px;position:sticky;top:0;height:100vh;overflow:auto;flex:none}
+.brand{font-weight:800;font-size:19px;margin-bottom:14px}
+.brand span{color:var(--ac)}
+.nb{display:block;width:100%;text-align:left;background:none;color:var(--tx);border:1px solid transparent;padding:10px 12px;border-radius:10px;cursor:pointer;font-size:14px;margin-bottom:4px}
+.nb:hover{background:#1b2740}
+.nb.on{background:#1d2a45;border-color:#33507e}
+main{flex:1;min-width:0;padding:20px;display:flex;flex-direction:column;gap:14px}
+h1{margin:0;font-size:22px}
+
+/* Controls */
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--p);border:1px solid var(--ln);border-radius:14px;padding:12px}
+input,select,button{background:var(--p2);color:var(--tx);border:1px solid var(--ln);border-radius:9px;padding:9px 11px;font-size:14px}
+input{width:110px}
+button{cursor:pointer}
+button:hover{background:#223252}
+button.pr{background:var(--ac);border-color:transparent;font-weight:600}
+button.dg{background:#7f1d1d;border-color:#b91c1c}
+
+/* Workspace, output, info */
+.ws{background:linear-gradient(180deg,#101829,#0d1424);border:1px solid var(--ln);border-radius:16px;padding:18px;min-height:420px;overflow:auto;display:flex;align-items:center;justify-content:center}
+.out{background:#0d1424;border:1px solid var(--ln);border-radius:10px;padding:11px;font-family:ui-monospace,Menlo,monospace;color:#a5f3fc;min-height:44px}
+.info{display:flex;gap:18px;flex-wrap:wrap;background:#101a2d;border:1px solid var(--ln);border-radius:14px;padding:12px 15px;position:sticky;bottom:8px}
+.info b{color:var(--ac)}
+.info code{color:#a78bfa}
+.empty,.lbl{color:var(--mu)}
+.lbl{font-size:12px;text-transform:uppercase;letter-spacing:.08em}
+
+/* Boxes + colour states + animations */
+.box{min-width:52px;height:50px;padding:0 12px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-weight:700;background:#223252;border:1px solid #3d537d;transition:.3s}
+.green{background:#14532d!important;border-color:#22c55e!important}
+.red{background:#7f1d1d!important;border-color:#ef4444!important}
+.yellow{background:#713f12!important;border-color:#facc15!important}
+.blue{background:#1e3a8a!important;border-color:#60a5fa!important}
+.in-d{animation:d .45s}
+.out-u{animation:u .4s forwards}
+.in-r{animation:r .45s}
+.out-l{animation:l .4s forwards}
+@keyframes d{from{transform:translateY(-80px);opacity:0}}
+@keyframes u{to{transform:translateY(-80px);opacity:0}}
+@keyframes r{from{transform:translateX(90px);opacity:0}}
+@keyframes l{to{transform:translateX(-90px);opacity:0}}
+
+/* Stack + Queue */
+.stack{display:flex;flex-direction:column-reverse;gap:8px;align-items:center;justify-content:flex-start;min-height:370px;width:190px;border:2px dashed #3d537d;border-top:none;border-radius:0 0 14px 14px;padding:12px}
+.queue{display:flex;gap:10px;align-items:center;min-width:300px;width:90%;min-height:90px;border:2px dashed #3d537d;border-left:none;border-right:none;padding:16px 22px;overflow-x:auto}
+.col{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%}
+
+/* Tower of Hanoi */
+.hb{position:relative;width:760px;height:330px;flex:none}
+.peg{position:absolute;bottom:35px;width:14px;height:230px;background:#3d537d;border-radius:7px}
+.base{position:absolute;bottom:28px;width:190px;height:10px;background:#3d537d;border-radius:6px}
+.pn{position:absolute;bottom:4px;width:190px;text-align:center;color:var(--mu);font-size:13px}
+.disk{position:absolute;height:26px;border-radius:99px;display:flex;align-items:center;justify-content:center;font-weight:800;color:#0b1020;transition:left .45s,top .4s}
+
+/* Linked lists */
+.ll{display:flex;align-items:center;position:relative;padding:20px 10px 70px}
+.lln{display:flex;align-items:center}
+.lln .box{min-width:64px}
+.ar{width:42px;height:2px;background:#5b76a8;position:relative}
+.ar:after{content:"";position:absolute;right:-1px;top:-4px;border:5px solid transparent;border-left-color:#5b76a8}
+.hd{position:absolute;top:-6px;font-size:11px;color:var(--mu)}
+.nul{color:var(--mu);margin-left:8px}
+.loop{position:absolute;bottom:20px;height:38px;border:2px solid #5b76a8;border-top:none;border-radius:0 0 14px 14px}
+.loop:after{content:"";position:absolute;left:-6px;top:-6px;border:5px solid transparent;border-bottom-color:#5b76a8}
+
+/* Sparse matrix */
+.mw{display:flex;gap:30px;flex-wrap:wrap;justify-content:center;align-items:flex-start}
+.grid{display:grid;grid-template-columns:repeat(5,52px);gap:5px}
+.cell{width:52px;height:52px;border-radius:9px;background:#182238;border:1px solid var(--ln);display:flex;align-items:center;justify-content:center;font-weight:700;color:#556}
+.cell.nz{background:#14532d;border-color:#22c55e;color:#bbf7d0}
+table{border-collapse:collapse}
+th,td{border:1px solid var(--ln);padding:7px 14px;text-align:center}
+th{background:#182238;color:var(--mu)}
+tr.nw{animation:ri .6s}
+@keyframes ri{from{background:#713f12;transform:translateX(-14px);opacity:0}}
+
+/* Trees */
+.tw{width:100%;overflow:auto;display:flex;flex-direction:column;align-items:center;gap:10px}
+.ts{position:relative;flex:none}
+.ts svg{position:absolute;inset:0;overflow:visible}
+.tn{position:absolute;width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800;background:#223252;border:2px solid #3d537d;transition:left .5s,top .5s,background .3s,border-color .3s;z-index:2;line-height:1.05}
+.tn small{font-size:9px;color:#c7d2fe;font-weight:600;margin-top:1px}
+.tn .bf{position:absolute;top:-17px;font-size:11px;color:#facc15}
+.ed{stroke:#5b76a8;stroke-width:2}
+.ed.act{stroke:#facc15;stroke-width:4}
+
+/* Responsive */
+@media(max-width:820px){
+  .app{flex-direction:column}
+  .side{width:100%;height:auto;position:static;display:flex;gap:6px;overflow-x:auto}
+  .nb{white-space:nowrap;width:auto}
+  .brand{display:none}
+}
+
+/* single dark look by choice; explicit colours throughout */
+:root{color-scheme:dark}
+body{background:var(--bg);color:var(--tx)}
+.app{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));gap:16px}
+.side{top:env(safe-area-inset-top,0px);height:calc(100vh - env(safe-area-inset-top,0px));border:1px solid var(--ln);border-radius:14px;margin-block:16px}
+main{padding:16px 0}
+.ws{justify-content:flex-start;align-items:flex-start}
+.ws>*{margin:auto}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+@media(max-width:820px){.side{height:auto;position:static;margin-block:12px 0}}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style>
+<div class="app">
+  <aside class="side"><div class="brand">DS<span>Visualizer</span></div><div id="nav"></div></aside>
+  <main>
+    <h1 id="ttl"></h1>
+    <div class="ctl" id="ctl"></div>
+    <div class="ws" id="viz"></div>
+    <div class="out" id="out"></div>
+    <div class="info">
+      <div><b>Action:</b> <span id="iA"></span></div>
+      <div><b>Time:</b> <code id="iT"></code></div>
+      <div><b>Space:</b> <code id="iS"></code></div>
+      <div style="flex:1;min-width:220px"><b>About:</b> <span id="iD"></span></div>
+    </div>
+  </main>
+</div>
+<script>
+/* ===== CORE: shared helpers, navigation registry ===== */
+const $ = s => document.querySelector(s);
+const viz = $('#viz');
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+const say = t => $('#out').textContent = t;
+const info = (a, t, s, d) => {
+  $('#iA').textContent = a;
+  $('#iT').textContent = t;
+  $('#iS').textContent = s;
+  $('#iD').textContent = d;
+};
+
+const val = id => $(id).value.trim();
+const numv = id => { const x = $(id).value.trim(); return x === '' ? NaN : Number(x); };
+
+// busy: blocks overlapping animations; token: cancels running auto-play (Hanoi) on page switch
+let busy = false, cur = null, token = 0;
+async function lock(f) {
+  if (busy) return;
+  busy = true;
+  try { await f(); } finally { busy = false; }
+}
+
+// Registry: each data-structure file attaches itself as V.<key>
+const V = {};
+const menu = [
+  ['stack', 'Stack'],
+  ['queue', 'Queue'],
+  ['hanoi', 'Tower of Hanoi'],
+  ['sll', 'Singly Linked List'],
+  ['cll', 'Circular Linked List'],
+  ['sparse', 'Sparse Matrix'],
+  ['bt', 'Binary Tree'],
+  ['trav', 'Tree Traversals'],
+  ['bst', 'Binary Search Tree'],
+  ['avl', 'AVL Tree']
+];
+
+const ctl = h => $('#ctl').innerHTML = h;
+const B = (label, fn, c = '') => `<button class="${c}" onclick="${fn}">${label}</button>`;
+
+/* ===== TREE ENGINE: shared by Binary Tree, Traversals, BST, AVL ===== */
+const mk = v => ({ v, l: null, r: null, h: 1 });
+
+// In-order x positioning, depth-based y positioning
+function layout(root) {
+  const p = new Map();
+  let i = 0, md = 0;
+  (function w(n, d) {
+    if (!n) return;
+    w(n.l, d + 1);
+    p.set(n, { x: 40 + i * 60, y: 40 + d * 80 });
+    i++;
+    md = Math.max(md, d);
+    w(n.r, d + 1);
+  })(root, 0);
+  return { p, w: Math.max(300, i * 60 + 40), h: md * 80 + 90 };
+}
+
+let TS = null; // tree state: { el, m: Map(value -> node element) }
+
+// Draws/updates the tree. Existing nodes slide to new positions (CSS transition).
+function draw(root, showBF) {
+  if (!root) {
+    viz.innerHTML = '<div class="empty">Empty tree</div>';
+    TS = null;
+    return;
+  }
+  const L = layout(root);
+  if (!TS || !viz.contains(TS.el)) {
+    viz.innerHTML = '<div class="tw"><div class="ts" id="ts"><svg id="sv"></svg></div></div>';
+    TS = { el: $('#ts'), m: new Map() };
+  }
+  const ts = TS.el;
+  ts.style.width = L.w + 'px';
+  ts.style.height = L.h + 'px';
+  $('#sv').setAttribute('width', L.w);
+  $('#sv').setAttribute('height', L.h);
+
+  const alive = new Set(), ed = [];
+  (function w(n) {
+    if (!n) return;
+    alive.add(n.v);
+    let e = TS.m.get(n.v);
+    if (!e) {
+      e = document.createElement('div');
+      e.className = 'tn';
+      e.style.left = L.p.get(n).x + 'px';
+      e.style.top = '0px';
+      ts.appendChild(e);
+      TS.m.set(n.v, e);
+      e.getBoundingClientRect(); // force reflow so the slide-in animates
+    }
+    e.innerHTML = (showBF ? `<span class="bf">BF ${bal(n)}</span>` : '') + `<span>${n.v}</span>`;
+    const q = L.p.get(n);
+    e.style.left = q.x + 'px';
+    e.style.top = q.y + 'px';
+    [n.l, n.r].forEach(c => {
+      if (c) ed.push([n.v, c.v, q, L.p.get(c)]);
+      w(c);
+    });
+  })(root);
+
+  for (const [k, e] of TS.m) {
+    if (!alive.has(k)) { e.remove(); TS.m.delete(k); }
+  }
+  $('#sv').innerHTML = ed.map(e =>
+    `<line class="ed" data-a="${e[0]}" data-b="${e[1]}" x1="${e[2].x}" y1="${e[2].y}" x2="${e[3].x}" y2="${e[3].y}"/>`
+  ).join('');
+}
+
+const tnode = v => TS && TS.m.get(v);
+const paint = (v, c) => { const e = tnode(v); if (e) e.classList.add(c); };
+const unpaint = () => {
+  if (TS) TS.m.forEach(e => e.classList.remove('green', 'red', 'yellow', 'blue'));
+  document.querySelectorAll('.ed').forEach(e => e.classList.remove('act'));
+};
+const edge = (a, b) => {
+  const e = document.querySelector(`.ed[data-a="${a}"][data-b="${b}"]`);
+  if (e) e.classList.add('act');
+};
+
+// Height / balance helpers
+const H = n => n ? n.h : 0;
+const bal = n => H(n.l) - H(n.r);
+const upd = n => n.h = 1 + Math.max(H(n.l), H(n.r));
+
+// Level-order insert used by Binary Tree and Traversals (needs a root getter/setter)
+function levelInsert(root, v) {
+  const n = mk(v);
+  if (!root) return n;
+  const q = [root];
+  while (q.length) {
+    const c = q.shift();
+    if (!c.l) { c.l = n; return root; }
+    if (!c.r) { c.r = n; return root; }
+    q.push(c.l, c.r);
+  }
+  return root;
+}
+
+/* ===== STACK (LIFO) ===== */
+V.stack = (() => {
+  let a = [];
+  const MAX = 7;
+
+  const R = an => {
+    viz.innerHTML = `<div class="col"><div class="lbl">Top</div><div class="stack" id="s"></div><div class="lbl">Bottom</div></div>`;
+    const s = $('#s');
+    if (!a.length) s.innerHTML = '<div class="empty">Empty stack</div>';
+    a.forEach((v, i) => {
+      const d = document.createElement('div');
+      d.className = 'box' + (i == a.length - 1 ? ' blue' : '');
+      d.textContent = v;
+      if (an && i == a.length - 1) d.classList.add('in-d'); // drop in from above
+      s.appendChild(d);
+    });
+  };
+
+  return {
+    init() {
+      a = [];
+      ctl(`<input id="v" placeholder="Value">${B('Push', 'V.stack.push()', 'pr')}${B('Pop', 'V.stack.pop()')}${B('Peek', 'V.stack.peek()')}${B('Reset', 'V.stack.init()', 'dg')}`);
+      info('Stack', 'O(1) per op', 'O(n)', 'Last-In First-Out: all operations happen at the top. Capacity here is 7.');
+      say('Push a value to begin.');
+      R();
+    },
+    push() {
+      lock(async () => {
+        const v = val('#v');
+        if (!v) return say('Enter a value.');
+        if (a.length >= MAX) {
+          info('Push', 'O(1)', 'O(1)', 'Stack overflow: capacity reached.');
+          return say('❌ Stack overflow!');
+        }
+        a.push(v);
+        R(1);
+        info('Push', 'O(1)', 'O(1)', 'Adds an element on top.');
+        say('Pushed ' + v);
+        await sleep(450);
+      });
+    },
+    pop() {
+      lock(async () => {
+        if (!a.length) {
+          info('Pop', 'O(1)', 'O(1)', 'Stack underflow: nothing to remove.');
+          return say('❌ Stack underflow!');
+        }
+        const n = $('#s').lastElementChild;
+        n.classList.add('red', 'out-u'); // lift out
+        say('Popped ' + a[a.length - 1]);
+        info('Pop', 'O(1)', 'O(1)', 'Removes the top element.');
+        await sleep(400);
+        a.pop();
+        R();
+      });
+    },
+    peek() {
+      lock(async () => {
+        if (!a.length) return say('Stack is empty.');
+        const n = $('#s').lastElementChild;
+        n.classList.add('green');
+        say('Top = ' + a[a.length - 1]);
+        info('Peek', 'O(1)', 'O(1)', 'Reads the top without removing it.');
+        await sleep(800);
+        n.classList.remove('green');
+      });
+    }
+  };
+})();
+
+/* ===== QUEUE (FIFO) ===== */
+V.queue = (() => {
+  let a = [];
+  const MAX = 8;
+
+  const R = an => {
+    viz.innerHTML = `<div class="col"><div class="lbl">Front ← dequeue</div><div class="queue" id="q"></div><div class="lbl">enqueue → Rear</div></div>`;
+    const q = $('#q');
+    if (!a.length) q.innerHTML = '<div class="empty">Empty queue</div>';
+    a.forEach((v, i) => {
+      const d = document.createElement('div');
+      d.className = 'box' + (i == 0 ? ' blue' : '');
+      d.textContent = v;
+      if (an && i == a.length - 1) d.classList.add('in-r'); // slide in from the rear
+      q.appendChild(d);
+    });
+  };
+
+  return {
+    init() {
+      a = [];
+      ctl(`<input id="v" placeholder="Value">${B('Enqueue', 'V.queue.enq()', 'pr')}${B('Dequeue', 'V.queue.deq()')}${B('Front', 'V.queue.front()')}${B('Reset', 'V.queue.init()', 'dg')}`);
+      info('Queue', 'O(1) per op', 'O(n)', 'First-In First-Out: add at rear, remove from front. Capacity 8.');
+      say('Enqueue a value to begin.');
+      R();
+    },
+    enq() {
+      lock(async () => {
+        const v = val('#v');
+        if (!v) return say('Enter a value.');
+        if (a.length >= MAX) return say('❌ Queue overflow!');
+        a.push(v);
+        R(1);
+        info('Enqueue', 'O(1)', 'O(1)', 'Adds an element at the rear.');
+        say('Enqueued ' + v);
+        await sleep(450);
+      });
+    },
+    deq() {
+      lock(async () => {
+        if (!a.length) return say('❌ Queue underflow!');
+        $('#q').firstElementChild.classList.add('red', 'out-l'); // exit from the front
+        info('Dequeue', 'O(1)', 'O(1)', 'Removes the front element.');
+        say('Dequeued ' + a[0]);
+        await sleep(400);
+        a.shift();
+        R();
+      });
+    },
+    front() {
+      lock(async () => {
+        if (!a.length) return say('Queue is empty.');
+        const n = $('#q').firstElementChild;
+        n.classList.add('green');
+        say('Front = ' + a[0]);
+        info('Front', 'O(1)', 'O(1)', 'Reads the front without removing it.');
+        await sleep(800);
+        n.classList.remove('green');
+      });
+    }
+  };
+})();
+
+/* ===== TOWER OF HANOI ===== */
+V.hanoi = (() => {
+  let pegs, n = 3;
+  const colors = ['#f87171', '#facc15', '#4ade80', '#60a5fa', '#a78bfa'];
+  const px = i => 100 + i * 280;   // peg x-centre
+  const dy = l => 285 - l * 28;    // disk y for stack level l
+  const W = s => 40 + s * 30;      // disk width by size
+
+  const R = () => {
+    viz.innerHTML = '<div class="hb" id="hb"></div>';
+    const b = $('#hb');
+    for (let i = 0; i < 3; i++) {
+      b.insertAdjacentHTML('beforeend',
+        `<div class="peg" style="left:${px(i) - 7}px"></div>` +
+        `<div class="base" style="left:${px(i) - 95}px"></div>` +
+        `<div class="pn" style="left:${px(i) - 95}px">Peg ${'ABC'[i]}</div>`);
+    }
+    pegs.forEach((p, i) => p.forEach((s, l) => {
+      const d = document.createElement('div');
+      d.className = 'disk';
+      d.id = 'd' + s;
+      d.textContent = s;
+      d.style.cssText = `width:${W(s)}px;left:${px(i) - W(s) / 2}px;top:${dy(l)}px;background:${colors[s - 1]}`;
+      b.appendChild(d);
+    }));
+  };
+
+  // lift -> slide across -> drop
+  const mv = async (f, t, sp) => {
+    const s = pegs[f].pop(), e = $('#d' + s);
+    e.style.top = '20px';
+    await sleep(sp);
+    e.style.left = px(t) - W(s) / 2 + 'px';
+    await sleep(sp);
+    e.style.top = dy(pegs[t].length) + 'px';
+    pegs[t].push(s);
+    await sleep(sp);
+  };
+
+  return {
+    init() { this.reset(3); },
+    reset(k) {
+      token++; busy = false; // cancel any running solve
+      n = k || +($('#nd') ? $('#nd').value : 3) || 3;
+      pegs = [[], [], []];
+      for (let i = n; i > 0; i--) pegs[0].push(i);
+      ctl(`<span class="lbl">Disks</span><select id="nd" onchange="V.hanoi.reset(+this.value)">${[3, 4, 5].map(x => `<option ${x == n ? 'selected' : ''}>${x}</option>`)}</select>` +
+          `${B('Solve', 'V.hanoi.solve()', 'pr')}<span class="lbl">Speed</span><input id="sp" type="range" min="1" max="10" value="5" style="width:140px">${B('Reset', 'V.hanoi.reset()', 'dg')}`);
+      info('Tower of Hanoi', 'O(2ⁿ)', 'O(n)', 'Move all disks A→C; never put a larger disk on a smaller one. Minimum moves = 2ⁿ−1.');
+      say(`Goal: move ${n} disks from Peg A to Peg C in ${2 ** n - 1} moves.`);
+      R();
+    },
+    solve() {
+      if (busy) return;
+      if (pegs[0].length != n) return say('Press Reset first.');
+      busy = true;
+      const my = ++token, moves = [];
+      // recursive solution recorded as a move list
+      const g = (k, a, b, c) => { if (!k) return; g(k - 1, a, c, b); moves.push([k, a, b]); g(k - 1, c, b, a); };
+      g(n, 0, 2, 1);
+      (async () => {
+        for (let i = 0; i < moves.length; i++) {
+          if (my != token) return;
+          const [k, f, t] = moves[i];
+          say(`Move ${i + 1}/${moves.length}: disk ${k}, Peg ${'ABC'[f]} → Peg ${'ABC'[t]}`);
+          await mv(f, t, Math.max(40, (11 - $('#sp').value) * 60));
+        }
+        if (my == token) { say(`✅ Solved in ${moves.length} moves.`); busy = false; }
+      })();
+    }
+  };
+})();
+
+/* ===== SINGLY LINKED LIST ===== */
+V.sll = (() => {
+  let a;
+
+  const R = (hi = {}) => {
+    if (!a.length) { viz.innerHTML = '<div class="empty">Empty list (head = null)</div>'; return; }
+    viz.innerHTML = `<div class="ll" id="ll">${a.map((v, i) =>
+      `<div class="lln">${i == 0 ? '<span class="hd" style="left:10px">HEAD</span>' : ''}` +
+      `<div class="box ${hi[i] || ''}" data-i="${i}">${v}</div><div class="ar"></div></div>`).join('')}` +
+      `<span class="nul">null</span></div>`;
+  };
+
+  return {
+    init() {
+      a = [10, 20, 30];
+      ctl(`<input id="v" placeholder="Value">${B('Insert Head', 'V.sll.ih()', 'pr')}${B('Insert Tail', 'V.sll.it()')}${B('Delete Head', 'V.sll.dh()')}${B('Delete Value', 'V.sll.dv()')}${B('Traverse', 'V.sll.tr()')}${B('Reset', 'V.sll.init()', 'dg')}`);
+      info('Singly List', 'Head O(1); tail/search O(n)', 'O(n)', 'Each node holds a value and a next pointer; the last points to null.');
+      say('Edit the list with the controls.');
+      R();
+    },
+    ih() {
+      lock(async () => {
+        const v = val('#v');
+        if (!v) return say('Enter a value.');
+        info('Insert Head', 'O(1)', 'O(1)', 'New node points to the old head, then becomes head.');
+        a.unshift(v);
+        R({ 0: 'green' });
+        say(`Inserted ${v} at head; new.next → old head.`);
+        await sleep(700);
+        R();
+      });
+    },
+    it() {
+      lock(async () => {
+        const v = val('#v');
+        if (!v) return say('Enter a value.');
+        info('Insert Tail', 'O(n)', 'O(1)', 'Walk to the last node and link the new node.');
+        for (let i = 0; i < a.length; i++) {
+          R({ [i]: 'yellow' });
+          say('Traversing… at ' + a[i]);
+          await sleep(300);
+        }
+        a.push(v);
+        R({ [a.length - 1]: 'green' });
+        say(`Inserted ${v} at tail.`);
+        await sleep(700);
+        R();
+      });
+    },
+    dh() {
+      lock(async () => {
+        if (!a.length) return say('List is empty.');
+        R({ 0: 'red' });
+        info('Delete Head', 'O(1)', 'O(1)', 'Head moves to the next node.');
+        say('Deleting head ' + a[0]);
+        await sleep(700);
+        a.shift();
+        R();
+      });
+    },
+    dv() {
+      lock(async () => {
+        const v = val('#v'), k = a.map(String).indexOf(v);
+        if (!v) return say('Enter a value.');
+        info('Delete Value', 'O(n)', 'O(1)', 'Search, then bypass the node by re-linking the previous node.');
+        for (let i = 0; i < a.length; i++) {
+          R({ [i]: i == k ? 'red' : 'yellow' });
+          say(i == k ? `Found ${v}; re-linking around it.` : `Checking ${a[i]}…`);
+          await sleep(450);
+          if (i == k) break;
+        }
+        if (k < 0) { R(); return say(`❌ ${v} not found.`); }
+        a.splice(k, 1);
+        R();
+        say('Deleted ' + v);
+      });
+    },
+    tr() {
+      lock(async () => {
+        if (!a.length) return say('List is empty.');
+        info('Traverse', 'O(n)', 'O(1)', 'Follow next pointers until null.');
+        for (let i = 0; i < a.length; i++) {
+          R({ [i]: 'yellow' });
+          say(`Visiting ${a[i]} → ${i < a.length - 1 ? a[i + 1] : 'null'}`);
+          await sleep(500);
+        }
+        R();
+      });
+    }
+  };
+})();
+
+/* ===== CIRCULAR LINKED LIST ===== */
+V.cll = (() => {
+  let a;
+
+  const R = (hi = {}) => {
+    if (!a.length) { viz.innerHTML = '<div class="empty">Empty list (head = null)</div>'; return; }
+    viz.innerHTML = `<div class="ll" id="ll">${a.map((v, i) =>
+      `<div class="lln">${i == 0 ? '<span class="hd" style="left:10px">HEAD</span>' : ''}` +
+      `<div class="box ${hi[i] || ''}" data-i="${i}">${v}</div><div class="ar"></div></div>`).join('')}` +
+      // return arrow: tail → head
+      `<div class="loop" style="left:42px;width:${(a.length - 1) * 106 + 22}px"></div></div>`;
+    // the last node's forward arrow is replaced by the loop-back arrow
+    $('#ll .lln:last-child .ar').style.opacity = '0';
+  };
+
+  return {
+    init() {
+      a = ['A', 'B', 'C'];
+      ctl(`<input id="v" placeholder="Value">${B('Insert Head', 'V.cll.ih()', 'pr')}${B('Insert Tail', 'V.cll.it()')}${B('Delete Head', 'V.cll.dh()')}${B('Delete Value', 'V.cll.dv()')}${B('Traverse Loop', 'V.cll.tr()')}${B('Reset', 'V.cll.init()', 'dg')}`);
+      info('Circular List', 'Head O(1); tail/search O(n)', 'O(n)', 'Last node points back to head, so traversal never hits null.');
+      say('Edit the list with the controls.');
+      R();
+    },
+    ih() {
+      lock(async () => {
+        const v = val('#v');
+        if (!v) return say('Enter a value.');
+        info('Insert Head', 'O(1)', 'O(1)', 'New node points to the old head, then becomes head.');
+        a.unshift(v);
+        R({ 0: 'green' });
+        say(`Inserted ${v} at head; new.next → old head, tail.next → new head.`);
+        await sleep(700);
+        R();
+      });
+    },
+    it() {
+      lock(async () => {
+        const v = val('#v');
+        if (!v) return say('Enter a value.');
+        info('Insert Tail', 'O(n)', 'O(1)', 'Walk to the last node and link the new node.');
+        for (let i = 0; i < a.length; i++) {
+          R({ [i]: 'yellow' });
+          say('Traversing… at ' + a[i]);
+          await sleep(300);
+        }
+        a.push(v);
+        R({ [a.length - 1]: 'green' });
+        say(`Inserted ${v} at tail; tail.next → head.`);
+        await sleep(700);
+        R();
+      });
+    },
+    dh() {
+      lock(async () => {
+        if (!a.length) return say('List is empty.');
+        R({ 0: 'red' });
+        info('Delete Head', 'O(1)', 'O(1)', 'Head moves to the next node. Tail is re-pointed to the new head.');
+        say('Deleting head ' + a[0]);
+        await sleep(700);
+        a.shift();
+        R();
+      });
+    },
+    dv() {
+      lock(async () => {
+        const v = val('#v'), k = a.map(String).indexOf(v);
+        if (!v) return say('Enter a value.');
+        info('Delete Value', 'O(n)', 'O(1)', 'Search, then bypass the node by re-linking the previous node.');
+        for (let i = 0; i < a.length; i++) {
+          R({ [i]: i == k ? 'red' : 'yellow' });
+          say(i == k ? `Found ${v}; re-linking around it.` : `Checking ${a[i]}…`);
+          await sleep(450);
+          if (i == k) break;
+        }
+        if (k < 0) { R(); return say(`❌ ${v} not found.`); }
+        a.splice(k, 1);
+        R();
+        say('Deleted ' + v);
+      });
+    },
+    tr() {
+      lock(async () => {
+        if (!a.length) return say('List is empty.');
+        info('Traverse', 'O(n)', 'O(1)', 'Follow next pointers; after the tail we loop to head.');
+        for (let r = 0; r < 2; r++) {       // two laps to show the circular behaviour
+          for (let i = 0; i < a.length; i++) {
+            R({ [i]: 'yellow' });
+            say(`Visiting ${a[i]} → ${i < a.length - 1 ? a[i + 1] : a[0] + ' (back to head)'}`);
+            await sleep(500);
+          }
+        }
+        R();
+      });
+    }
+  };
+})();
+
+/* ===== SPARSE MATRIX (5x5 grid + triplet table) ===== */
+V.sparse = (() => {
+  let m, t;
+
+  const R = h => {
+    viz.innerHTML = `<div class="mw">
+      <div><div class="lbl" style="margin-bottom:8px">5×5 matrix</div>
+        <div class="grid">${m.map(r => r.map(x => `<div class="cell ${x ? 'nz' : ''}">${x}</div>`).join('')).join('')}</div></div>
+      <div><div class="lbl" style="margin-bottom:8px">Triplet form (${t.length} of 25 stored)</div>
+        <table><thead><tr><th>Row</th><th>Col</th><th>Value</th></tr></thead><tbody>
+        ${t.map((e, i) => `<tr class="${h == i ? 'nw' : ''}"><td>${e[0]}</td><td>${e[1]}</td><td>${e[2]}</td></tr>`).join('') || '<tr><td colspan=3 class="empty">no entries</td></tr>'}
+        </tbody></table></div></div>`;
+  };
+
+  return {
+    init() {
+      m = Array.from({ length: 5 }, () => Array(5).fill(0));
+      t = [];
+      ctl(`<input id="r" type="number" placeholder="Row 0-4"><input id="c" type="number" placeholder="Col 0-4"><input id="x" type="number" placeholder="Value">${B('Add Element', 'V.sparse.add()', 'pr')}${B('Random', 'V.sparse.rand()')}${B('Reset', 'V.sparse.init()', 'dg')}`);
+      info('Sparse Matrix', 'Insert O(k)', 'O(k)', 'Only non-zero entries are kept as (row, col, value) triplets, saving memory when most cells are zero.');
+      say('Add a non-zero element.');
+      R();
+    },
+    add() {
+      lock(async () => {
+        const r = numv('#r'), c = numv('#c'), x = numv('#x');
+        if (![r, c, x].every(Number.isInteger) || r < 0 || r > 4 || c < 0 || c > 4)
+          return say('Row/col must be integers 0–4 and value an integer.');
+        m[r][c] = x;
+        t = t.filter(e => !(e[0] == r && e[1] == c));
+        if (x) t.push([r, c, x]);
+        t.sort((p, q) => p[0] - q[0] || p[1] - q[1]);
+        R(t.findIndex(e => e[0] == r && e[1] == c)); // highlight the new row
+        say(x ? `Stored (${r}, ${c}, ${x}) in the triplet table.` : `Zero at (${r}, ${c}): entry removed.`);
+        await sleep(600);
+      });
+    },
+    rand() {
+      $('#r').value = Math.floor(Math.random() * 5);
+      $('#c').value = Math.floor(Math.random() * 5);
+      $('#x').value = 1 + Math.floor(Math.random() * 9);
+      this.add();
+    }
+  };
+})();
+
+/* ===== BINARY TREE (level-order insertion) ===== */
+V.bt = (() => {
+  let root;
+  const has = (n, v) => n && (n.v == v || has(n.l, v) || has(n.r, v));
+
+  return {
+    init() {
+      root = null; TS = null;
+      [1, 2, 3, 4, 5].forEach(v => root = levelInsert(root, v));
+      ctl(`<input id="v" type="number" placeholder="Value">${B('Add Node', 'V.bt.add()', 'pr')}${B('Random Tree', 'V.bt.rand()')}${B('Reset', 'V.bt.init()', 'dg')}`);
+      info('Binary Tree', 'Add O(n)', 'O(n)', 'Each node has at most two children. Nodes are added at the first free slot in level order. Use the Tree Traversals page to walk the tree.');
+      say('Add nodes to grow the tree.');
+      draw(root);
+    },
+    add() {
+      lock(async () => {
+        const v = numv('#v');
+        if (!Number.isFinite(v)) return say('Enter a number.');
+        if (has(root, v)) return say('Value already in tree.');
+        root = levelInsert(root, v);
+        draw(root);
+        paint(v, 'green');
+        say(`Added ${v} at the next free position (level order).`);
+        await sleep(700);
+        unpaint();
+      });
+    },
+    rand() {
+      TS = null; root = null;
+      const s = new Set();
+      while (s.size < 7) s.add(1 + Math.floor(Math.random() * 99));
+      [...s].forEach(v => root = levelInsert(root, v));
+      draw(root);
+      say('Random tree generated.');
+    }
+  };
+})();
+
+/* ===== TREE TRAVERSALS (inorder, preorder, postorder, level-order) ===== */
+V.trav = (() => {
+  let root;
+  const NAMES = { in: 'Inorder', pre: 'Preorder', post: 'Postorder', lvl: 'Level-order' };
+
+  const build = list => { root = null; TS = null; list.forEach(v => root = levelInsert(root, v)); };
+
+  return {
+    init() {
+      build([50, 30, 70, 20, 40, 60, 80]);
+      ctl(`${B('Inorder', 'V.trav.go("in")', 'pr')}${B('Preorder', 'V.trav.go("pre")', 'pr')}${B('Postorder', 'V.trav.go("post")', 'pr')}${B('Level-order', 'V.trav.go("lvl")')}${B('Random Tree', 'V.trav.rand()')}${B('Reset', 'V.trav.init()', 'dg')}`);
+      info('Traversal', 'O(n)', 'O(h)', 'Inorder: L,Root,R · Preorder: Root,L,R · Postorder: L,R,Root. Visited nodes turn yellow and join the output array.');
+      say('Choose a traversal.');
+      draw(root);
+    },
+    rand() {
+      const s = new Set();
+      while (s.size < 8) s.add(1 + Math.floor(Math.random() * 99));
+      build([...s]);
+      draw(root);
+      say('Random tree generated.');
+    },
+    go(k) {
+      lock(async () => {
+        unpaint();
+        const out = [];
+        // "visit": node flashes blue, joins the output, then stays yellow
+        const vis = async n => {
+          paint(n.v, 'blue');
+          out.push(n.v);
+          say(`${NAMES[k]} output: [${out.join(', ')}]`);
+          await sleep(650);
+          unpaint();
+          out.forEach(x => paint(x, 'yellow'));
+        };
+        const w = async n => {
+          if (!n) return;
+          paint(n.v, 'blue');
+          if (k == 'pre') await vis(n);
+          if (k != 'pre') await sleep(200);
+          await w(n.l);
+          if (k == 'in') await vis(n);
+          await w(n.r);
+          if (k == 'post') await vis(n);
+        };
+        if (k == 'lvl') {
+          const q = [root];
+          while (q.length) {
+            const c = q.shift();
+            await vis(c);
+            c.l && q.push(c.l);
+            c.r && q.push(c.r);
+          }
+        } else await w(root);
+        say(`✅ Result: [${out.join(', ')}]`);
+      });
+    }
+  };
+})();
+
+/* ===== BINARY SEARCH TREE ===== */
+V.bst = (() => {
+  let root;
+
+  const ins = (n, v) => !n ? mk(v) : (v < n.v ? n.l = ins(n.l, v) : n.r = ins(n.r, v), upd(n), n);
+
+  const del = (n, v) => {
+    if (!n) return null;
+    if (v < n.v) n.l = del(n.l, v);
+    else if (v > n.v) n.r = del(n.r, v);
+    else {
+      if (!n.l) return n.r;
+      if (!n.r) return n.l;
+      let s = n.r;               // inorder successor
+      while (s.l) s = s.l;
+      n.v = s.v;
+      n.r = del(n.r, s.v);
+    }
+    upd(n);
+    return n;
+  };
+
+  // Animated descent: highlights each node and the edge taken. Returns the found node, or { miss: lastVisited }.
+  const walk = async v => {
+    let c = root, p = null;
+    unpaint();
+    while (c) {
+      paint(c.v, 'yellow');
+      if (p) edge(p.v, c.v);
+      say(v == c.v ? `${v} = ${c.v}: found!` : `${v} ${v < c.v ? '<' : '>'} ${c.v} → go ${v < c.v ? 'left' : 'right'}`);
+      await sleep(750);
+      if (v == c.v) return c;
+      p = c;
+      c = v < c.v ? c.l : c.r;
+    }
+    return { miss: p };
+  };
+
+  return {
+    init() {
+      root = null; TS = null;
+      [50, 30, 70, 20, 40, 60, 80].forEach(v => root = ins(root, v));
+      ctl(`<input id="v" type="number" placeholder="Value">${B('Insert', 'V.bst.i()', 'pr')}${B('Search', 'V.bst.s()')}${B('Delete', 'V.bst.d()')}${B('Reset', 'V.bst.init()', 'dg')}`);
+      info('BST', 'avg O(log n), worst O(n)', 'O(n)', 'Left subtree < node < right subtree. The highlighted path shows each comparison.');
+      say('Insert, search or delete a value.');
+      draw(root);
+    },
+    i() {
+      lock(async () => {
+        const v = numv('#v');
+        if (!Number.isFinite(v)) return say('Enter a number.');
+        const r = await walk(v);
+        if (!r.miss && r.v == v && root) return (unpaint(), say('Duplicate: already in tree.'));
+        root = ins(root, v);
+        draw(root);
+        unpaint();
+        paint(v, 'green');
+        if (r.miss) edge(r.miss.v, v);
+        say(`Inserted ${v}.`);
+        await sleep(800);
+        unpaint();
+      });
+    },
+    s() {
+      lock(async () => {
+        const v = numv('#v');
+        if (!Number.isFinite(v)) return say('Enter a number.');
+        const r = await walk(v);
+        if (r.miss !== undefined || (!r.v && r.v !== 0)) {
+          say(`❌ ${v} not found.`);
+          paint((r.miss || {}).v, 'red');
+        } else {
+          paint(v, 'green');
+          say(`✅ Found ${v}.`);
+        }
+        await sleep(900);
+        unpaint();
+      });
+    },
+    d() {
+      lock(async () => {
+        const v = numv('#v');
+        if (!Number.isFinite(v)) return say('Enter a number.');
+        const r = await walk(v);
+        if (r.miss !== undefined) return (say(`❌ ${v} not found.`), unpaint());
+        paint(v, 'red');
+        say(`Deleting ${v}…`);
+        await sleep(700);
+        root = del(root, v);
+        draw(root);
+        unpaint();
+        say(`Deleted ${v}.`);
+      });
+    }
+  };
+})();
+
+/* ===== AVL TREE (self-balancing BST with animated rotations) ===== */
+V.avl = (() => {
+  let root;
+
+  // rotations
+  const rotR = y => { const x = y.l; y.l = x.r; x.r = y; upd(y); upd(x); return x; };
+  const rotL = x => { const y = x.r; x.r = y.l; y.l = x; upd(x); upd(y); return y; };
+
+  // plain BST insert (no balancing) so the violation can be shown before fixing it
+  const bstIns = (n, v) => {
+    if (!n) return mk(v);
+    if (v < n.v) n.l = bstIns(n.l, v); else n.r = bstIns(n.r, v);
+    upd(n);
+    return n;
+  };
+
+  const pathTo = v => {
+    const p = [];
+    let c = root;
+    while (c) { p.push(c); if (v == c.v) break; c = v < c.v ? c.l : c.r; }
+    return p;
+  };
+
+  // attach a rotated subtree back under its parent
+  const sub = (parent, old, nw) => {
+    if (!parent) root = nw;
+    else if (parent.l === old) parent.l = nw;
+    else parent.r = nw;
+  };
+
+  // silent balanced insert used only to build the starting tree
+  const quiet = v => {
+    root = (function f(n) {
+      if (!n) return mk(v);
+      if (v < n.v) n.l = f(n.l); else if (v > n.v) n.r = f(n.r); else return n;
+      upd(n);
+      const b = bal(n);
+      if (b > 1) { if (v > n.l.v) n.l = rotL(n.l); return rotR(n); }
+      if (b < -1) { if (v < n.r.v) n.r = rotR(n.r); return rotL(n); }
+      return n;
+    })(root);
+  };
+
+  return {
+    init() {
+      root = null; TS = null;
+      [30, 20, 40, 10].forEach(quiet);
+      ctl(`<input id="v" type="number" placeholder="Value">${B('Insert', 'V.avl.i()', 'pr')}${B('Random', 'V.avl.rand()')}${B('Reset', 'V.avl.init()', 'dg')}<span class="lbl">Try 10,20,30 or 30,10,20</span>`);
+      info('AVL Tree', 'O(log n)', 'O(n)', 'Self-balancing BST. Balance factor = height(left) − height(right); if it leaves −1…1, rotations (LL, RR, LR, RL) restore balance.');
+      say('Insert values; rotations are animated.');
+      draw(root, 1);
+    },
+    rand() { this.i(Math.floor(Math.random() * 99) + 1); },
+    i(rv) {
+      lock(async () => {
+        const v = rv !== undefined ? rv : numv('#v');
+        if (!Number.isFinite(v)) return say('Enter a number.');
+        if (pathTo(v).some(n => n.v == v)) return say('Duplicate value.');
+
+        root = bstIns(root, v);
+        draw(root, 1);
+        unpaint();
+        paint(v, 'green');
+        say(`Inserted ${v} as a BST leaf. Checking balance factors up the path…`);
+        await sleep(800);
+
+        const path = pathTo(v);
+        for (let i = path.length - 1; i >= 0; i--) {
+          const n = path[i], b = bal(n);
+          if (Math.abs(b) <= 1) continue;
+          const par = path[i - 1] || null;
+          unpaint();
+          paint(n.v, 'red');
+
+          let kind;
+          if (b > 1) kind = bal(n.l) >= 0 ? 'LL' : 'LR';
+          else kind = bal(n.r) <= 0 ? 'RR' : 'RL';
+          say(`Node ${n.v} has BF ${b} → unbalanced (${kind} case).`);
+          await sleep(1200);
+
+          if (kind == 'LL') {
+            say(`LL case: rotate RIGHT at ${n.v}.`);
+            sub(par, n, rotR(n));
+          } else if (kind == 'RR') {
+            say(`RR case: rotate LEFT at ${n.v}.`);
+            sub(par, n, rotL(n));
+          } else if (kind == 'LR') {
+            say(`LR case: first rotate LEFT at ${n.l.v}…`);
+            n.l = rotL(n.l);
+            draw(root, 1); paint(n.v, 'red');
+            await sleep(1200);
+            say(`…then rotate RIGHT at ${n.v}.`);
+            sub(par, n, rotR(n));
+          } else {
+            say(`RL case: first rotate RIGHT at ${n.r.v}…`);
+            n.r = rotR(n.r);
+            draw(root, 1); paint(n.v, 'red');
+            await sleep(1200);
+            say(`…then rotate LEFT at ${n.v}.`);
+            sub(par, n, rotL(n));
+          }
+          draw(root, 1);
+          unpaint();
+          await sleep(900);
+          say('✅ Tree is balanced again.');
+          return;
+        }
+        unpaint();
+        say(`Inserted ${v}; all balance factors are within −1…1.`);
+      });
+    }
+  };
+})();
+
+/* ===== MAIN: build sidebar and boot the first page ===== */
+$('#nav').innerHTML = menu.map(m => `<button class="nb" data-v="${m[0]}">${m[1]}</button>`).join('');
+
+document.querySelectorAll('.nb').forEach(b => b.onclick = () => {
+  token++;          // cancel any running auto-play
+  busy = false;
+  document.querySelectorAll('.nb').forEach(x => x.classList.remove('on'));
+  b.classList.add('on');
+  cur = b.dataset.v;
+  $('#ttl').textContent = b.textContent;
+  V[cur].init();
+});
+
+document.querySelector('.nb').click();
+
+</script>
+
+</body></html>
